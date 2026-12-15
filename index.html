@@ -193,25 +193,17 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
       <h1 class="menu-title">Clock Tap <span>Drill</span></h1>
       <p class="menu-sub">A focus game for archers. Watch the arrow, keep the time in your head, and tap on the beat. No music, no ticking. Just you and the clock.</p>
       <div class="career" aria-label="Your progress">
-        <div><span>Rank</span><b id="mRank">Novice</b></div>
-        <div><span>Stars</span><b id="mStars">0 / 27</b></div>
+        <div><span>Best</span><b id="mBest">–</b></div>
+        <div><span>Rounds</span><b id="mRuns">0</b></div>
         <div><span>Day streak</span><b id="mStreak">0</b></div>
       </div>
       <nav class="nav" aria-label="Main menu">
-        <button class="btn primary" type="button" data-go="levels">Play levels <span id="mNext">Level 1</span></button>
-        <button class="btn" type="button" id="coachBtn">Coach's drill <span id="mCoach">3 ends · 6 min</span></button>
+        <button class="btn primary play" type="button">Play <span id="mCoach">3 ends · 6 min</span></button>
         <button class="btn" type="button" data-go="how">How to play <span>1 min read</span></button>
         <button class="btn" type="button" data-go="board">Leaderboard <span>Top 10</span></button>
         <button class="btn" type="button" data-go="settings">Settings <span id="mSound">Sound on</span></button>
       </nav>
     </div>
-  </section>
-
-  <!-- LEVELS -->
-  <section id="v-levels" hidden aria-label="Levels" style="display:grid;gap:18px">
-    <div class="topbar"><h1>Le<span>vels</span></h1><button class="btn" type="button" data-go="menu">Menu</button></div>
-    <p class="note">Earn at least one star to unlock the next level. Three stars need 88% or better.</p>
-    <div class="lvls" id="lvls"></div>
   </section>
 
   <!-- HOW -->
@@ -224,7 +216,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
         <li><b>Steady:</b> tap every 5 seconds.</li>
         <li><b>Alternate:</b> tap after 5 seconds, then after 10, and keep alternating.</li>
         <li><b>Cycle:</b> tap after 5, then 10, then 15 seconds, and repeat.</li>
-        <li>The Coach's drill is all three ends back to back, 2 minutes each. Pick shorter ends in Settings to warm up.</li>
+        <li>A full round is all three ends back to back, 2 minutes each. Pick shorter ends before you start to warm up.</li>
       </ol>
       <p>Tap the big pad (or anywhere on the clock). <span class="kb">On a keyboard press <kbd>Space</kbd>, and <kbd>Esc</kbd> to pause.</span></p>
     </div>
@@ -239,10 +231,10 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
         <li><b class="j-miss">Miss</b><span>No tap near the beat. Scores 0.</span></li>
       </ul>
       <p>Perfect, Great and Good build your combo. Bad, Miss and extra taps break it.</p>
-      <p>Stars come from your percentage: one star at 60%, two at 75%, three at 88%. Stars raise your rank, from Novice to Master Archer. Finish a run each day to keep your streak.</p>
+      <p>Each round earns stars from your percentage: one star at 60%, two at 75%, three at 88%. Finish a round each day to keep your streak.</p>
       <p>If you leave the page or press pause, the clock freezes and counts you back in with 3, 2, 1.</p>
     </div>
-    <button class="btn primary" type="button" data-go="levels">Play levels</button>
+    <button class="btn primary play" type="button">Play now</button>
   </section>
 
   <!-- BOARD -->
@@ -271,7 +263,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
       <div class="field" id="vibField" hidden><span>Vibrate on each shot</span>
         <div><button class="btn" id="vibBtn" type="button" aria-pressed="true">Vibrate: on</button></div>
       </div>
-      <div class="field"><span>Length of each end in the Coach's drill</span>
+      <div class="field"><span>Default length of each end</span>
         <div class="seg">
           <input type="radio" name="dlen" id="dlen-120" value="120" checked><label for="dlen-120">2 min</label>
           <input type="radio" name="dlen" id="dlen-60" value="60"><label for="dlen-60">1 min</label>
@@ -481,7 +473,7 @@ function sfx(n,arg){
 function buzz(p){if(settings.vib&&canVib){try{navigator.vibrate(p)}catch(e){}}}
 
 /* ---------- Views ---------- */
-const views={menu:$("v-menu"),levels:$("v-levels"),how:$("v-how"),board:$("v-board"),settings:$("v-settings"),results:$("v-results"),game:$("v-game")};
+const views={menu:$("v-menu"),how:$("v-how"),board:$("v-board"),settings:$("v-settings"),results:$("v-results"),game:$("v-game")};
 let S=null;
 const running=()=>S&&["lead","run","paused","resume"].includes(S.status);
 function show(name){
@@ -490,7 +482,6 @@ function show(name){
   $("pages").hidden=name==="game";
   document.documentElement.style.overflow=name==="game"?"hidden":"";
   if(name==="menu")renderMenu();
-  if(name==="levels")renderLevels();
   if(name==="board")renderBoardAll();
   window.scrollTo(0,0);
 }
@@ -500,36 +491,24 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b
 let menuSec=null,menuMin=null;
 (()=>{const c=$("clock").cloneNode(true);c.removeAttribute("id");c.removeAttribute("role");c.querySelectorAll("[id]").forEach(n=>{if(n.id==="secHand")menuSec=n;if(n.id==="minHand")menuMin=n;n.removeAttribute("id")});$("menuClock").appendChild(c);
 const tick=()=>{if(!views.menu.hidden){const d=new Date(),s=d.getSeconds()+d.getMilliseconds()/1000;menuSec.setAttribute("transform","rotate("+(s*6).toFixed(2)+")");menuMin.setAttribute("transform","rotate("+((d.getMinutes()+s/60)*6).toFixed(2)+")")}requestAnimationFrame(tick)};requestAnimationFrame(tick)})();
-function nextLevelIdx(){for(let i=0;i<LEVELS.length;i++){if(!unlocked(i))return i-1;if(!(prog.stars[LEVELS[i].id]>=1))return i}let w=0;LEVELS.forEach((l,i)=>{if((prog.stars[l.id]||0)<3&&w===0)w=i});return w}
 function renderMenu(){
-  const n=totalStars();$("mRank").textContent=rankFor(n);$("mStars").textContent=n+" / "+LEVELS.length*3;
+  const pb=prog.best.coach;
+  $("mBest").textContent=pb!=null?pb+"%":"–";$("mRuns").textContent=prog.runs;
   const st=liveStreak();$("mStreak").textContent=st+(st===1?" day":" days");
-  $("mNext").textContent="Level "+(nextLevelIdx()+1);
   $("mCoach").textContent="3 ends · "+fmtLen(settings.len*3).replace(" min"," min");
   $("mSound").textContent=settings.sound?"Sound on":"Sound off";
 }
-function renderLevels(){
-  const nx=nextLevelIdx();
-  $("lvls").innerHTML=LEVELS.map((l,i)=>{const lk=!unlocked(i),s=prog.stars[l.id]||0,b=prog.best[l.id];
-    const what=l.ends.length===3?"All three ends":l.ends.map(e=>ENDS[e].name).join(" + ");
-    return '<button type="button" class="lvl'+(lk?' locked':'')+(i===nx&&!lk?' next':'')+'" data-lvl="'+i+'"'+(lk?' aria-disabled="true"':'')+' aria-label="Level '+(i+1)+', '+esc(l.name)+(lk?', locked':', '+s+' stars')+'">'+
-    (lk?'<svg class="lock" viewBox="0 0 20 20" fill="#9aa3ad"><path d="M6 8V6a4 4 0 118 0v2h1a1 1 0 011 1v8a1 1 0 01-1 1H5a1 1 0 01-1-1V9a1 1 0 011-1zm2 0h4V6a2 2 0 10-4 0z"/></svg>':'')+
-    '<span class="no">'+(i+1)+'</span><b>'+esc(l.name)+'</b><small>'+what+' · '+fmtLen(l.len)+(l.ends.length>1?' each':'')+'</small>'+
-    '<small>'+(b!=null?'Best '+b+'%':(lk?'Locked':'Not played'))+'</small>'+
-    '<span class="stars">'+[0,1,2].map(k=>starSvg(k<s)).join("")+'</span></button>'}).join("");
-}
-$("lvls").addEventListener("click",e=>{const b=e.target.closest("[data-lvl]");if(!b)return;const i=+b.dataset.lvl;if(!unlocked(i)){sfx("extra");return}sfx("ui");openBrief({level:i})});
-$("coachBtn").addEventListener("click",()=>{sfx("ui");openBrief({level:null})});
+document.querySelectorAll(".play").forEach(b=>b.addEventListener("click",()=>{sfx("ui");openBrief({level:null})}));
 
 /* ---------- Briefing ---------- */
 let cfg=null;
-function cfgFor(c){if(c.level!=null){const L=LEVELS[c.level];return{level:c.level,id:L.id,name:L.name,ends:L.ends,len:L.len}}return{level:null,id:"coach",name:"Coach's drill",ends:[0,1,2],len:settings.len}}
+function cfgFor(c){if(c.level!=null){const L=LEVELS[c.level];return{level:c.level,id:L.id,name:L.name,ends:L.ends,len:L.len}}return{level:null,id:"coach",name:"The drill",ends:[0,1,2],len:settings.len}}
 function countBeats(p,len){let t=0,n=0,i=0;for(;;){t+=p[i++%p.length];if(t>len+1e-6)break;n++}return n}
 function openBrief(c){
   cfg=cfgFor(c);S=null;
   show("game");
   $("brief").hidden=false;$("pause").hidden=true;
-  $("bKicker").textContent=cfg.level!=null?"Level "+(cfg.level+1)+" of "+LEVELS.length:"Free play";
+  $("bKicker").textContent=cfg.level!=null?"Level "+(cfg.level+1)+" of "+LEVELS.length:"Full round";
   $("bTitle").textContent=cfg.name;
   $("bLenField").hidden=cfg.level!=null;
   if(cfg.level==null){const r=$("len-"+cfg.len);if(r)r.checked=true}
@@ -681,7 +660,7 @@ function showResults(full){
   $("rTable").innerHTML=cfg.ends.map((e,i)=>{const g=T.filter(x=>x.end===i),hs=g.filter(x=>x.hit),sc=g.reduce((a,x)=>a+x.ring,0);
     return"<tr><td>"+(i+1)+" · "+ENDS[e].name+'</td><td class="num">'+sc+" / "+g.length*10+'</td><td class="num">'+(hs.length?(hs.reduce((a,x)=>a+Math.abs(x.err),0)/hs.length).toFixed(2)+" s":"–")+'</td><td class="num">'+(g.length-hs.length)+'</td><td class="num">'+S.extras[i]+"</td></tr>"}).join("");
   let v;
-  if(!hits.length)v="No beats hit this time. Try Level 1 to find the rhythm.";
+  if(!hits.length)v="No beats hit this time. Try 30 s ends first to find the rhythm.";
   else{const b=Math.abs(bias);v=b<.08?"No lean early or late. Your timing is centred.":"You lean "+(bias<0?"early":"late")+" by about "+b.toFixed(2)+" s. "+(bias<0?"Let the beat arrive before you tap.":"Commit to the tap a touch sooner.");
     if(cfg.ends.length>1){const w=cfg.ends.map((_,i)=>{const hs=T.filter(x=>x.end===i&&x.hit);return hs.length?hs.reduce((a,x)=>a+Math.abs(x.err),0)/hs.length:-1});
       if(w.filter(x=>x>=0).length>=2){const wi=w.indexOf(Math.max(...w));v+=" End "+(wi+1)+" ("+ENDS[cfg.ends[wi]].name+") was your loosest."}}}
